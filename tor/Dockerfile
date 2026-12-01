@@ -16,7 +16,7 @@ ARG WEBTUNNEL_VERSION=v0.0.2
 RUN \
     apk add --no-cache \
         coreutils=9.11-r0 \
-        openssl=3.5.9-r1 \
+        openssl=3.5.9-r2 \
         tor=0.4.9.17-r0 \
     && apk add --no-cache --virtual .build-dependencies \
         go=1.26.11-r0 \
