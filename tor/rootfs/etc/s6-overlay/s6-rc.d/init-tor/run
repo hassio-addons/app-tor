@@ -146,7 +146,7 @@ if bashio::config.true 'hidden_services'; then
         elif [[ "${count}" == 1 ]]; then
             # Check if format is hostname/ip:port or port:port
             first=$(echo "${port}" | cut -f1 -d:)
-            if [[ "${first}" =~ ^([0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]) ]]; then
+            if [[ "${first}" =~ ^([0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$ ]]; then
                 host='homeassistant'
                 virtual_port=$(echo "${port}" | cut -f1 -d:)
                 target_port=$(echo "${port}" | cut -f2 -d:)
