@@ -39,7 +39,7 @@ fi
 # Checks if client names were configured when using stealth mode
 if bashio::config.true 'hidden_services' \
     && bashio::config.true 'stealth' \
-    && ! bashio::config.has_value 'client_names';
+    && ! bashio::config.has_value 'client_names'
 then
     bashio::log.fatal
     bashio::log.fatal 'App configuration is incomplete.'
@@ -68,19 +68,19 @@ echo "DataDirectory /data" >> "${torrc}"
 # Find the matching Tor log level
 if bashio::config.has_value 'log_level'; then
     case "$(bashio::string.lower "$(bashio::config 'log_level')")" in
-        all|trace)
+        all | trace)
             log_level="debug"
             ;;
         debug)
             log_level="info"
             ;;
-        info|notice)
+        info | notice)
             log_level="notice"
             ;;
         warning)
             log_level="warn"
             ;;
-        error|fatal|off)
+        error | fatal | off)
             log_level="err"
             ;;
     esac
@@ -103,7 +103,7 @@ fi
 # Configure hidden services
 if bashio::config.true 'hidden_services'; then
     echo "HiddenServiceDir ${hidden_service_dir}" >> "${torrc}"
-    
+
     for port in $(bashio::config 'ports'); do
         if [[ "${port}" == 'auto' ]]; then
             if [[ -z "${homeassistant_port}" ]]; then
@@ -114,7 +114,7 @@ if bashio::config.true 'hidden_services'; then
                 fi
 
                 if ! [[ "${homeassistant_port}" =~ ^[0-9]+$ ]] \
-                    || (( homeassistant_port < 1 || homeassistant_port > 65535 )); then
+                    || ((homeassistant_port < 1 || homeassistant_port > 65535)); then
                     bashio::log.fatal \
                         "Supervisor returned an invalid Home Assistant Core port: ${homeassistant_port}"
                     bashio::exit.nok
@@ -138,7 +138,7 @@ if bashio::config.true 'hidden_services'; then
             continue
         fi
 
-        count=$(echo "${port}" | sed 's/[^:]//g'| awk '{ print length }')
+        count=$(echo "${port}" | sed 's/[^:]//g' | awk '{ print length }')
         if [[ "${count}" == 0 ]]; then
             host='homeassistant'
             virtual_port="${port}"
@@ -171,7 +171,7 @@ fi
 
 # Configure bridges
 if bashio::config.exists 'bridges' \
-    && ! bashio::config.is_empty 'bridges';
+    && ! bashio::config.is_empty 'bridges'
 then
     bashio::log.info 'Use bridges:'
     {
@@ -199,7 +199,7 @@ if bashio::config.true 'hidden_services'; then
     tor_pid=$!
 
     until bashio::fs.file_exists "${hostname_file}"; do
-        if ! kill -0 "${tor_pid}" >/dev/null 2>&1; then
+        if ! kill -0 "${tor_pid}" > /dev/null 2>&1; then
             bashio::log.fatal 'Tor failed to start!'
             bashio::exit.nok
         fi
@@ -207,9 +207,9 @@ if bashio::config.true 'hidden_services'; then
         sleep 1
     done
 
-    address=$(<"${hostname_file}")
-    kill "${tor_pid}" >/dev/null 2>&1
-    wait "${tor_pid}" 2>/dev/null || true
+    address=$(< "${hostname_file}")
+    kill "${tor_pid}" > /dev/null 2>&1
+    wait "${tor_pid}" 2> /dev/null || true
 
     bashio::log.info '---------------------------------------------------------'
     bashio::log.info 'Your Home Assistant instance is available on Tor!'
@@ -218,14 +218,12 @@ if bashio::config.true 'hidden_services'; then
 fi
 
 # Configure stealth mode
-if bashio::config.true 'hidden_services' && bashio::config.true 'stealth';
-then
+if bashio::config.true 'hidden_services' && bashio::config.true 'stealth'; then
     # Following the documentation at:
     # https://community.torproject.org/onion-services/advanced/client-auth/
     while read -r clientname; do
         # Generate key if they do not exist yet
-        if ! bashio::fs.file_exists "${authorized_clients_dir}/${clientname}.auth"
-        then 
+        if ! bashio::fs.file_exists "${authorized_clients_dir}/${clientname}.auth"; then
             key=$(openssl genpkey -algorithm x25519)
 
             private_key=$(
@@ -240,12 +238,12 @@ then
 
             public_key=$(
                 openssl pkey -pubout \
-                <<< "${key}" \
-                | sed -e '/----.*PUBLIC KEY----\|^[[:space:]]*$/d' \
-                | base64 -d \
-                | tail -c 32 \
-                | base32 \
-                | sed 's/=//g'
+                    <<< "${key}" \
+                    | sed -e '/----.*PUBLIC KEY----\|^[[:space:]]*$/d' \
+                    | base64 -d \
+                    | tail -c 32 \
+                    | base32 \
+                    | sed 's/=//g'
             )
 
             # Create authorized client file
@@ -273,7 +271,7 @@ then
             bashio::log.red "Private key:"
             bashio::log.red "${private_key}"
             bashio::log.red
-            bashio::log.red 
+            bashio::log.red
         else
             bashio::log.info "Keys for ${clientname} already exist; skipping..."
         fi
