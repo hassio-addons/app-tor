@@ -5,7 +5,9 @@
 # Prepares the app for startup
 # ==============================================================================
 declare address
+declare client_names
 declare clientname
+declare file
 declare homeassistant_port=''
 declare host
 declare key
@@ -191,6 +193,34 @@ then
     done <<< "$(bashio::config 'bridges')"
 fi
 
+# Tor lets in every client that has a file in the authorized clients directory,
+# and it lets in everyone if there are none. So that has to match the options.
+if bashio::config.true 'hidden_services'; then
+    client_names=$(bashio::config 'client_names')
+
+    for file in "${authorized_clients_dir}"/*.auth "${clients_dir}"/*.auth; do
+        if ! bashio::fs.file_exists "${file}"; then
+            continue
+        fi
+
+        clientname=$(basename "${file}" .auth)
+        if ! grep -Fxq -- "${clientname}" <<< "${client_names}"; then
+            bashio::log.info "Removing the access of ${clientname}..."
+            rm -f \
+                "${authorized_clients_dir}/${clientname}.auth" \
+                "${clients_dir}/${clientname}.auth" \
+                "${clients_dir}/${clientname}.auth_private" \
+                "${clients_dir}/${clientname}.key.txt" \
+                || bashio::exit.nok "Could not remove the access of ${clientname}"
+        elif bashio::config.false 'stealth' \
+            && [[ "${file}" == "${authorized_clients_dir}/"* ]]; then
+            # Keep it, for when stealth mode is turned on again
+            mv "${file}" "${clients_dir}/${clientname}.auth" \
+                || bashio::exit.nok 'Could not turn off stealth mode'
+        fi
+    done
+fi
+
 # Figure out the address
 if bashio::config.true 'hidden_services'; then
     bashio::log.info 'Starting Tor temporarily...'
@@ -222,6 +252,12 @@ if bashio::config.true 'hidden_services' && bashio::config.true 'stealth'; then
     # Following the documentation at:
     # https://community.torproject.org/onion-services/advanced/client-auth/
     while read -r clientname; do
+        # Use the existing key again after stealth mode was turned off
+        if ! bashio::fs.file_exists "${authorized_clients_dir}/${clientname}.auth" \
+            && bashio::fs.file_exists "${clients_dir}/${clientname}.auth"; then
+            cp "${clients_dir}/${clientname}.auth" "${authorized_clients_dir}/"
+        fi
+
         # Generate key if they do not exist yet
         if ! bashio::fs.file_exists "${authorized_clients_dir}/${clientname}.auth"; then
             key=$(openssl genpkey -algorithm x25519)
